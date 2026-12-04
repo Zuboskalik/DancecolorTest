@@ -2,6 +2,7 @@
 
 namespace App\Cart;
 
+use Brick\Math\BigInteger;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
@@ -13,9 +14,16 @@ final class CartCalculator
 
     /**
      * @param  list<array{product_id: string, quantity: positive-int}>  $items
+     * @param  'standard'|'express'  $deliveryMethod
      */
-    public function calculate(array $items, bool $registered, array $catalog, DateTimeInterface $currentTime, ?string $promoCode = null): array
-    {
+    public function calculate(
+        array $items,
+        bool $registered,
+        array $catalog,
+        DateTimeInterface $currentTime,
+        ?string $promoCode = null,
+        string $deliveryMethod = 'standard',
+    ): array {
         $storeDate = $this->storeDate($currentTime);
         $pricedLines = $this->priceLines($items, $registered, $catalog, $storeDate);
         $subtotalBeforePromo = array_sum(array_column($pricedLines, 'total_before_promo'));
@@ -26,14 +34,17 @@ final class CartCalculator
         $promo = $this->evaluatePromo($promoCode, $catalog['promo_codes'], $storeDate, $subtotalBeforePromo);
 
         $lines = [];
+        $sellerTotals = [];
         $subtotal = 0;
         foreach ($pricedLines as $line) {
             $total = $this->applyDiscount($line['total_before_promo'], $promo['percent']);
+            $sellerId = $line['seller_id'];
+            $sellerTotals[$sellerId] = ($sellerTotals[$sellerId] ?? 0) + $total;
             $subtotal += $total;
 
             $lines[] = [
                 'product_id' => $line['product_id'],
-                'seller_id' => $line['seller_id'],
+                'seller_id' => $sellerId,
                 'quantity' => $line['quantity'],
                 'unit_price' => $line['unit_price'],
                 'original_total' => $line['subtotal'],
@@ -44,11 +55,31 @@ final class CartCalculator
             ];
         }
 
+        $deliveryRates = $catalog['delivery'];
+        $deliveryAmount = match ($deliveryMethod) {
+            'standard' => $subtotal >= $deliveryRates['standard']['free_from'] ? 0 : $deliveryRates['standard']['amount'],
+            'express' => $deliveryRates['express']['amount'],
+        };
+        if ($sellerTotals === []) {
+            $deliveryAmount = 0;
+        }
+
+        $total = $subtotal + $deliveryAmount;
+        if (! is_int($total)) {
+            throw new OverflowException('Итог корзины превышает допустимый диапазон.');
+        }
+
         return [
             'lines' => $lines,
             'subtotal_before_promo' => $subtotalBeforePromo,
             'subtotal' => $subtotal,
+            'total' => $total,
             'promo' => $promo,
+            'delivery' => ['method' => $deliveryMethod, 'amount' => $deliveryAmount],
+            'gift' => $subtotal >= $catalog['gift']['minimum_subtotal']
+                ? ['name' => $catalog['gift']['name'], 'amount' => 0]
+                : null,
+            'payments' => $this->calculatePayments($sellerTotals, $subtotal, $deliveryAmount),
         ];
     }
 
@@ -58,6 +89,56 @@ final class CartCalculator
     public function calculateLines(array $items, bool $registered, array $catalog, DateTimeInterface $currentTime): array
     {
         return $this->priceLines($items, $registered, $catalog, $this->storeDate($currentTime));
+    }
+
+    private function calculatePayments(array $sellerTotals, int $subtotal, int $deliveryAmount): array
+    {
+        ksort($sellerTotals, SORT_STRING);
+        $deliveryShares = $this->allocateDelivery($sellerTotals, $subtotal, $deliveryAmount);
+
+        $payments = [];
+        foreach ($sellerTotals as $sellerId => $itemsTotal) {
+            $deliveryShare = $deliveryShares[$sellerId];
+            $payments[] = [
+                'seller_id' => (string) $sellerId,
+                'items_total' => $itemsTotal,
+                'delivery_amount' => $deliveryShare,
+                'amount' => $itemsTotal + $deliveryShare,
+            ];
+        }
+
+        return $payments;
+    }
+
+    private function allocateDelivery(array $sellerTotals, int $subtotal, int $deliveryAmount): array
+    {
+        $shares = array_fill_keys(array_keys($sellerTotals), 0);
+        if ($deliveryAmount === 0) {
+            return $shares;
+        }
+        if ($subtotal === 0) {
+            $shares[array_key_first($sellerTotals)] = $deliveryAmount;
+
+            return $shares;
+        }
+
+        $remaining = $deliveryAmount;
+        $remainders = [];
+        $delivery = BigInteger::of($deliveryAmount);
+        foreach ($sellerTotals as $sellerId => $itemsTotal) {
+            [$share, $remainder] = $delivery->multipliedBy($itemsTotal)->quotientAndRemainder($subtotal);
+            $shares[$sellerId] = $share->toInt();
+            $remainders[$sellerId] = $remainder->toInt();
+            $remaining -= $shares[$sellerId];
+        }
+
+        // При равных остатках сортировка сохраняет порядок идентификаторов продавцов.
+        arsort($remainders, SORT_REGULAR);
+        foreach (array_slice(array_keys($remainders), 0, $remaining) as $sellerId) {
+            $shares[$sellerId]++;
+        }
+
+        return $shares;
     }
 
     private function priceLines(array $items, bool $registered, array $catalog, string $storeDate): array
