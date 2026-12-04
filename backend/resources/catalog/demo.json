@@ -1,0 +1,29 @@
+{
+    "products": [
+        {"id": "whey", "name": "Сывороточный протеин", "unit_price": 2000, "seller_id": "nutrition", "category_ids": ["protein", "special"]},
+        {"id": "shaker", "name": "Шейкер", "unit_price": 1000, "seller_id": "merch", "category_ids": ["accessories"]},
+        {"id": "creatine", "name": "Креатин", "unit_price": 1200, "seller_id": "nutrition", "category_ids": ["special", "outlet"]},
+        {"id": "tshirt", "name": "Футболка", "unit_price": 1500, "seller_id": "merch", "category_ids": ["outlet"]}
+    ],
+    "categories": [
+        {"id": "nutrition", "parent_id": null, "visible": true, "promotion": {"percent": 15, "starts_on": "2026-01-01", "ends_on": "2027-12-31"}},
+        {"id": "protein", "parent_id": "nutrition", "visible": true, "promotion": {"percent": 10, "starts_on": "2026-01-01", "ends_on": "2027-12-31"}},
+        {"id": "accessories", "parent_id": null, "visible": true, "promotion": null},
+        {"id": "special", "parent_id": null, "visible": true, "promotion": {"percent": 8, "starts_on": "2026-01-01", "ends_on": "2027-12-31"}},
+        {"id": "archive", "parent_id": "nutrition", "visible": false, "promotion": {"percent": 30, "starts_on": "2026-01-01", "ends_on": "2027-12-31"}},
+        {"id": "outlet", "parent_id": "archive", "visible": true, "promotion": {"percent": 25, "starts_on": "2026-01-01", "ends_on": "2027-12-31"}}
+    ],
+    "promo_codes": [
+        {"code": "SPORT10", "percent": 10, "minimum_subtotal": 2500, "starts_on": "2026-01-01", "ends_on": "2027-12-31"},
+        {"code": "START5", "percent": 5, "minimum_subtotal": null, "starts_on": "2026-01-01", "ends_on": "2027-12-31"}
+    ],
+    "sellers": [
+        {"id": "nutrition", "name": "Спортивное питание"},
+        {"id": "merch", "name": "Мерч"}
+    ],
+    "delivery": {
+        "standard": {"amount": 350, "free_from": 3500},
+        "express": {"amount": 690}
+    },
+    "gift": {"name": "Пробник", "minimum_subtotal": 3000}
+}
