@@ -1,0 +1,122 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #172a26;
+  background: #f0f4f1;
+  line-height: 1.5;
+  --surface: #fff;
+  --muted: #4e625a;
+  --border: #d7e1da;
+  --control-border: #8a9c92;
+  --accent: #145440;
+  --accent-soft: #e7f2eb;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body, h1, h2, h3, p, dl, dd { margin: 0; }
+
+.page {
+  width: min(1120px, 100% - 32px);
+  margin-inline: auto;
+  padding-block: clamp(24px, 5vw, 64px);
+}
+
+.page-header { margin-bottom: clamp(20px, 4vw, 36px); }
+h1 { font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.06; letter-spacing: -.05em; }
+h2 { font-size: 1.25rem; line-height: 1.25; }
+h3 { font-size: 1rem; }
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.cart-form, .panel, .result, .result-section, .result-list { display: grid; gap: 16px; }
+
+.panel {
+  padding: clamp(16px, 3vw, 24px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+}
+
+.picker, .options { display: grid; gap: 12px; }
+.picker { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+label { display: grid; gap: 6px; font-size: .875rem; font-weight: 600; }
+
+button, select, input {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+}
+
+select, input:not([type='checkbox']) { width: 100%; min-width: 0; min-height: 44px; padding: 8px 10px; background: var(--surface); }
+button { min-height: 44px; padding: 8px 14px; cursor: pointer; font-weight: 650; }
+button:disabled { opacity: .58; cursor: default; }
+:focus-visible { outline: 3px solid #287d60; outline-offset: 3px; }
+[aria-invalid='true'] { border-color: #9c2828; }
+
+.primary { color: #fff; background: var(--accent); border-color: var(--accent); }
+.primary:not(:disabled):hover { background: #103f31; }
+.secondary { color: var(--accent); background: var(--accent-soft); border-color: var(--control-border); }
+.secondary:not(:disabled):hover { background: #d5e9dd; }
+.remove { color: #84332e; background: transparent; border-color: transparent; }
+.remove:hover { background: #fff0ef; }
+
+.checkbox { display: flex; align-items: center; gap: 9px; min-height: 36px; }
+.checkbox input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--accent); }
+.muted, .empty { color: var(--muted); }
+.empty { padding: 14px; border-radius: 12px; background: #f5f8f6; }
+
+.cart-items, .result-list { margin: 0; padding: 0; list-style: none; }
+.cart-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px auto;
+  gap: 12px;
+  align-items: end;
+  padding-block: 12px;
+  border-top: 1px solid var(--border);
+}
+.cart-item > strong { align-self: center; }
+.cart-item:last-child { padding-bottom: 0; }
+
+.error-box { color: #822622; background: #fff0ef; border-radius: 12px; padding: 12px 14px; }
+.error-box ul { margin: 6px 0 0; padding-inline-start: 20px; }
+.error-box button { margin-top: 8px; }
+
+.result dl { display: grid; gap: 5px; }
+.result dl div { display: flex; justify-content: space-between; gap: 12px; }
+.result dd { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.result-totals { font-size: .95rem; }
+.grand-total {
+  align-items: baseline;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  margin-bottom: 6px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 750;
+}
+.grand-total dd { font-size: clamp(1.45rem, 4vw, 2rem); }
+.promo-status { color: var(--muted); }
+.result-section { padding-top: 14px; border-top: 1px solid var(--border); }
+.result-list { gap: 10px; }
+.result-item { padding: 12px; border-radius: 12px; background: #f5f8f6; font-size: .875rem; }
+.result-item dl { margin-top: 6px; }
+.line-total { font-weight: 700; }
+
+@media (max-width: 760px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
+
+@media (max-width: 480px) {
+  .picker, .options { grid-template-columns: minmax(0, 1fr); }
+  .cart-item { grid-template-columns: 92px minmax(0, 1fr); }
+  .cart-item > strong { grid-column: 1 / -1; }
+  .cart-item .remove { justify-self: end; }
+}
