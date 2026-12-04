@@ -1,6 +1,7 @@
 <?php
 
 use App\Catalog\CatalogLoader;
+use App\Http\Controllers\CalculateCartController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/catalog', function (CatalogLoader $loader) {
@@ -22,3 +23,5 @@ Route::get('/catalog', function (CatalogLoader $loader) {
         )),
     ]);
 });
+
+Route::post('/cart/calculate', CalculateCartController::class);
