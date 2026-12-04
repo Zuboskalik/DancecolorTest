@@ -15,7 +15,7 @@ final class CatalogLoader
 
         $products = $this->index($data['products'] ?? null, 'products', 'id');
         $categories = $this->index($data['categories'] ?? null, 'categories', 'id');
-        $promoCodes = $this->index($data['promo_codes'] ?? null, 'promo_codes', 'code');
+        $promoCodes = $this->index($data['promo_codes'] ?? null, 'promo_codes', 'code', normalizeCode: true);
         $sellers = $this->index($data['sellers'] ?? null, 'sellers', 'id');
 
         foreach ($sellers as $id => $seller) {
@@ -73,7 +73,7 @@ final class CatalogLoader
         ];
     }
 
-    private function index(mixed $records, string $field, string $key): array
+    private function index(mixed $records, string $field, string $key, bool $normalizeCode = false): array
     {
         if (! is_array($records) || ! array_is_list($records)) {
             throw new UnexpectedValueException("$field: expected a list");
@@ -84,6 +84,10 @@ final class CatalogLoader
             $id = $record[$key] ?? null;
             if (! is_string($id) || trim($id) === '') {
                 throw new UnexpectedValueException("$field.$offset.$key: expected a non-empty identifier");
+            }
+            if ($normalizeCode) {
+                $id = strtoupper(trim($id));
+                $record[$key] = $id;
             }
             if (isset($index[$id])) {
                 throw new UnexpectedValueException("$field.$offset.$key: duplicate identifier $id");
